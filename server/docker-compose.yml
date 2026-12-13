@@ -1,0 +1,22 @@
+# Smart Lab server. Settings go in server/.env (copy .env.example); the file is optional.
+name: smartlab
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: smartlab-api
+    restart: unless-stopped
+    # Host networking lets Smart Lab reach Ollama on 127.0.0.1:11434 and lets SSH runtimes tunnel back to it.
+    # It listens on SMARTLAB_BIND:SMARTLAB_PORT (0.0.0.0:8900 by default) over plain HTTP. Keep it on a private
+    # network such as Tailscale or WireGuard, and firewall port 8900 from the internet and the LAN.
+    network_mode: host
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data                                  # database, keys
+      - ${SMARTLAB_STORE_DIR:-store}:/data/store    # notebooks, runs, outputs, models (browsable)
+volumes:
+  data:
+  store:
