@@ -397,6 +397,7 @@ class KSession:
         self.busy = True
         self.ev(t="session", session=self.sid, state="busy")
         self.ev(t="exec", exec=eid, state="running")
+        t0 = time.time()
         msg_id = self.kc.execute(code, store_history=True, allow_stdin=False, stop_on_error=True)
         status, count = "ok", None
         last_alive = time.time()
@@ -449,7 +450,7 @@ class KSession:
                         status = "aborted"
             except queue.Empty:
                 pass
-        self.ev(t="exec", exec=eid, state=status, count=count)
+        self.ev(t="exec", exec=eid, state=status, count=count, seconds=round(time.time() - t0, 3))
         self.busy = False
         self.ev(t="session", session=self.sid, state="idle")
         return status

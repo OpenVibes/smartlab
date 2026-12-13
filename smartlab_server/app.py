@@ -77,7 +77,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         bus.bind(asyncio.get_running_loop())
         tasks: list[asyncio.Task] = []
         if settings.run_background:
-            hub.recover()
+            if not settings.demo:
+                hub.recover()
             for r in db.q("SELECT * FROM runtimes WHERE kind='ssh' AND enabled=1"):
                 cfg = hub.config(r)
                 if cfg.get("autoconnect"):

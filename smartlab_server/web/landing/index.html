@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Lab · Notebooks that run anywhere. Results that come home.</title>
+<meta name="description" content="A self-hosted research lab: write notebooks once, run them on your laptop, a rented GPU, Google Colab or Kaggle, and keep every result, chart and model on your own server.">
+<meta name="theme-color" content="#0D0E10">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --ground:#0D0E10; --panel:#15171A; --raised:#1B1E22; --line:#26292E; --text:#ECEAE6; --text2:#B9B7B2; --muted:#8D9098; --accent:#FF6A2B; --ok:#3DD68C; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--text); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { display:flex; align-items:center; gap:10px; padding:22px 0; font-weight:650; }
+  header img { width:28px; height:28px; border-radius:7px; }
+  header .sp { flex:1; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:7px; border:1px solid #33373D; text-decoration:none; font-weight:600; font-size:15px; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#1A0B03; }
+  .hero { padding:70px 0 40px; display:grid; grid-template-columns:1.1fr 1fr; gap:48px; align-items:center; }
+  h1 { font-size:clamp(38px,5vw,60px); line-height:1.04; letter-spacing:-.035em; margin:0 0 18px; font-weight:700; }
+  h1 em { font-style:normal; color:var(--accent); }
+  .lede { color:var(--text2); font-size:18px; max-width:34em; margin:0 0 28px; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; }
+  .term { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.45); }
+  .term .bar { display:flex; gap:6px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .term .bar i { width:10px; height:10px; border-radius:50%; background:#2b2e33; }
+  .term pre { margin:0; padding:18px 20px; font:13px/1.7 "JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace; color:var(--text2); white-space:pre-wrap; }
+  .k { color:#FF9A66 } .s { color:#A9D88E } .c { color:#6B6F77 } .o { color:var(--ok) }
+  .where { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:40px 0 10px; }
+  .where div { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .where b { display:block; margin-bottom:4px; }
+  .where span { color:var(--muted); font-size:14px; }
+  h2 { font-size:28px; letter-spacing:-.02em; margin:70px 0 18px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  .grid h3 { margin:0 0 6px; font-size:17px; }
+  .grid p { margin:0; color:var(--muted); font-size:15px; }
+  .grid .n { font:600 13px ui-monospace,Menlo,monospace; color:var(--accent); margin-bottom:8px; }
+  footer { margin:90px 0 40px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:14px; display:flex; gap:16px; }
+  @media (max-width:860px) { .hero { grid-template-columns:1fr; padding-top:30px; } .where, .grid { grid-template-columns:1fr 1fr; } }
+  @media (max-width:520px) { .where, .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="/icon-256.png" alt=""> Smart Lab <span class="sp"></span><a class="btn" href="/api/docs">API</a><a class="btn primary" href="/app/">Open the lab</a></header>
+
+  <section class="hero">
+    <div>
+      <h1>Notebooks that run anywhere.<br><em>Results that come home.</em></h1>
+      <p class="lede">A research lab on your own server. Write a notebook once, run it on your laptop, a rented GPU, Google Colab or Kaggle, and every output, metric, file and model lands here, organised by project and run.</p>
+      <div class="cta"><a class="btn primary" href="/app/">Open the lab</a><a class="btn" href="/app/#/settings/ai">Connect an AI agent</a></div>
+    </div>
+    <div class="term" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div><pre><span class="k">import</span> smartlab <span class="k">as</span> lab
+
+<span class="k">for</span> epoch <span class="k">in</span> range(epochs):
+    loss, acc = train_one_epoch()
+    lab.log(loss=loss, acc=acc, step=epoch)  <span class="c"># live charts</span>
+
+lab.figure(fig, <span class="s">"confusion.png"</span>)              <span class="c"># run files</span>
+lab.save_model(model, <span class="s">"resnet18-cifar10"</span>,
+               metrics={<span class="s">"acc"</span>: acc})          <span class="c"># model v4</span>
+
+<span class="o">✓ run #12 on Kaggle · T4 ×2 · 18m 02s</span></pre></div>
+  </section>
+
+  <section class="where">
+    <div><b>Your own machines</b><span>A tiny worker on any laptop or desktop, the server's own GPU included.</span></div>
+    <div><b>Rented GPUs</b><span>Any Linux box over SSH. Smart Lab logs in and tunnels back by itself.</span></div>
+    <div><b>Google Colab</b><span>Paste one cell; Colab joins your private network and takes cells.</span></div>
+    <div><b>Kaggle</b><span>Jobs run as private Kaggle kernels on CPU, GPU or TPU, then come home.</span></div>
+  </section>
+
+  <h2>Everything a run makes, kept in order</h2>
+  <div class="grid">
+    <div><div class="n">01</div><h3>Notebooks, versioned</h3><p>A fast cell editor with live outputs. Every save is a checkpoint you can go back to.</p></div>
+    <div><div class="n">02</div><h3>Runs you can compare</h3><p>Numbered runs with parameters, live metric charts, files and logs, side by side.</p></div>
+    <div><div class="n">03</div><h3>A model registry</h3><p>Every saved model is a version tied to the run, runtime and metrics that made it.</p></div>
+    <div><div class="n">04</div><h3>Plain files</h3><p>Projects, runs and models are ordinary folders on your disk. Back them up any way you like.</p></div>
+    <div><div class="n">05</div><h3>Agents welcome</h3><p>An MCP server lets AI agents edit notebooks, start jobs, wait for them and read results.</p></div>
+    <div><div class="n">06</div><h3>Private by default</h3><p>Accounts, scoped API keys, encrypted provider tokens. Nothing leaves your server unless a run does.</p></div>
+  </div>
+
+  <footer><span>Smart Lab</span><span class="sp"></span><a href="/app/">Web app</a><a href="/api/docs">API docs</a></footer>
+</div>
+</body>
+</html>

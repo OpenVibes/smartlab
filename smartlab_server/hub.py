@@ -141,8 +141,8 @@ class Hub:
     def out(self, r: dict[str, Any]) -> dict[str, Any]:
         live = self.L(r["id"])
         sess = [s for s in self.sessions.values() if s.runtime_id == r["id"]]
-        active = self.db.val("SELECT COUNT(*) FROM runs WHERE runtime_id=? AND status IN ('queued','starting','running')",
-                             (r["id"],), 0)
+        active = self.db.val("SELECT COUNT(*) FROM runs WHERE runtime_id=? AND mode='batch'"
+                             " AND status IN ('queued','starting','running')", (r["id"],), 0)
         info = jload(r["info"], {}) or {}
         state = "ready" if self.online(r) else ("waiting" if r["kind"] != "kaggle" else "needs key")
         if r["kind"] == "ssh" and self.ssh is not None and state != "ready":
@@ -352,6 +352,9 @@ class Hub:
                     self.lab.set_run(x.run_id, progress={**p, "cell": x.idx})
             elif st in ("ok", "error", "aborted"):
                 x.status, x.finished = st, time.time()
+                secs = e.get("seconds")
+                if isinstance(secs, (int, float)) and 0 <= secs < 86400 * 7:
+                    x.started = x.finished - secs     # the worker's own clock: events arrive batched
                 if e.get("count") is not None:
                     x.count = e.get("count")
                 self._finish_exec(x)
