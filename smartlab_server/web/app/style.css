@@ -310,7 +310,7 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .rt { display: flex; flex-direction: column; gap: 10px; }
 .rt .top { display: flex; gap: 10px; align-items: flex-start; }
 .rt .kind { width: 34px; height: 34px; border-radius: 8px; background: var(--raised); display: grid; place-items: center; color: var(--text-2); flex: none; }
-.rt .kind svg { width: 18px; height: 18px; }
+.rt .kind svg, .kind svg { width: 18px; height: 18px; }
 .rt .name { font-weight: 620; font-size: 15px; }
 .rt .gpu { font-size: 12.5px; color: var(--text-2); }
 .rt .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
@@ -333,7 +333,12 @@ pre.cmd { background: var(--ground); border: 1px solid var(--line-2); border-rad
 .modal .content { padding: 10px 18px 6px; overflow: auto; }
 .modal footer { padding: 12px 18px 16px; display: flex; gap: 8px; justify-content: flex-end; }
 .menu { position: fixed; background: var(--raised); border: 1px solid var(--line-2); border-radius: var(--r); padding: 4px; min-width: 200px; z-index: 60; box-shadow: 0 16px 40px rgba(0, 0, 0, .45); animation: pop .1s ease; max-height: 70vh; overflow: auto; }
-.menu button { display: flex; width: 100%; align-items: center; gap: 9px; border: 0; background: transparent; padding: 7px 10px; border-radius: 5px; cursor: pointer; text-align: left; }
+.menu { max-width: 380px; }
+.menu button > svg { width: 16px; height: 16px; flex: none; color: var(--muted); align-self: flex-start; margin-top: 2px; }
+.menu button:hover > svg, .menu button.hl > svg { color: var(--text); }
+.menu button > .dot { align-self: flex-start; margin: 6px 4px 0; }
+.menu .sub { white-space: normal; line-height: 1.35; margin-top: 1px; }
+.menu button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: transparent; padding: 7px 10px; border-radius: 5px; cursor: pointer; text-align: left; }
 .menu button:hover, .menu button.hl { background: var(--hover); }
 .menu button:disabled { opacity: .45; cursor: default; }
 .menu .sub { font-size: 12px; color: var(--muted); }

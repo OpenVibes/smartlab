@@ -87,6 +87,8 @@ const P = {
 export function icon(name, cls = "") {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("width", "16");          // a sane default; CSS classes size it where it matters
+  s.setAttribute("height", "16");
   s.setAttribute("fill", "none");
   s.setAttribute("stroke", "currentColor");
   s.setAttribute("stroke-width", "1.8");
