@@ -130,7 +130,8 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .best { color: var(--ok); font-weight: 600; }
 
 /* ---------- lab layout ---------- */
-.lab { display: grid; grid-template-columns: 250px 1fr; height: 100%; }
+.lab { display: grid; grid-template-columns: 250px 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
+.lab > * { min-height: 0; }
 .lab.with-side { grid-template-columns: 250px 1fr 320px; }
 .index { border-right: 1px solid var(--line); overflow: auto; padding: 12px 8px 40px; }
 .index .head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 8px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
@@ -144,7 +145,7 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .nbrow .dot { width: 6px; height: 6px; }
 .nbrow svg { width: 14px; height: 14px; color: var(--faint); flex: none; }
 
-.nbwrap { display: flex; flex-direction: column; min-width: 0; height: 100%; }
+.nbwrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
 .nbbar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--ground); min-width: 0; }
 .nbbar > * { flex: none; }
 .nbbar .nbtitle { flex: 0 1 auto; min-width: 120px; }
@@ -160,7 +161,7 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .rtpick { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-2); background: var(--panel); border-radius: var(--r-sm); padding: 4px 10px; cursor: pointer; max-width: 220px; min-width: 0; }
 .rtpick:hover { border-color: var(--muted); }
 .rtpick .k { color: var(--muted); font-size: 12px; }
-.nbscroll { flex: 1; overflow: auto; padding: 18px 0 120px; scroll-padding: 80px; }
+.nbscroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 0 120px; scroll-padding: 80px; }
 .cells { max-width: 1020px; margin: 0 auto; padding: 0 24px 0 8px; }
 
 /* cells */
