@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Lab — Notebooks that run anywhere. Results that come home.</title>
+  <meta name="description" content="A self-hosted research lab for Jupyter notebooks: run cells or batch jobs on your own machine, a rented GPU over SSH, Google Colab, or Kaggle, and keep every chart, artifact, and model version on your own disk.">
+  <meta name="theme-color" content="#0D0E10">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Smart Lab — Notebooks that run anywhere. Results that come home.">
+  <meta property="og:description" content="Self-hosted research lab: run notebooks on your GPU, an SSH box, Colab, or Kaggle while every run, metric, figure, and model lands home on your server.">
+  <meta property="og:url" content="https://openvibes.github.io/smartlab/">
+  <meta property="og:image" content="https://openvibes.github.io/smartlab/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav" role="banner">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="Smart Lab home">
+        <img src="assets/favicon.svg" width="28" height="28" alt="" aria-hidden="true">
+        <span>Smart Lab</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#film">Film</a>
+        <a href="#features">Features</a>
+        <a href="#screens">Screens</a>
+        <a href="#how">How it works</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-gh" href="https://github.com/OpenVibes/smartlab" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section id="top" class="hero" aria-label="Introduction">
+      <canvas id="ember-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-grid-overlay" aria-hidden="true"></div>
+
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <div class="pill">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Open source · self-hosted · v0.1.0</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span class="line">Notebooks that run <span class="swap-wrap"><span id="swap-word" class="swap-word" data-words="anywhere.|your GPU.|over SSH.|on Colab.|on Kaggle.">anywhere.</span></span></span>
+            <span class="line line-home">Results that come home.</span>
+          </h1>
+
+          <p class="lede">
+            A self-hosted research lab on your own machine. Write a notebook once, send cells or batch jobs to your GPU, an SSH box, Google Colab, or Kaggle, and every curve, figure, and model version lands in plain folders on your disk.
+          </p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="https://github.com/OpenVibes/smartlab/releases/latest/download/SmartLab-android.apk">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+              Download Android APK
+            </a>
+            <a class="btn btn-secondary" href="#film">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+              Watch film
+            </a>
+            <a class="btn btn-ghost" href="#install">Install a server →</a>
+          </div>
+
+          <p class="hero-note">
+            Docker Compose or Python 3.11+ · Plain HTTP over Tailscale or WireGuard · MIT
+          </p>
+        </div>
+
+        <!-- LIVE INTERACTIVE BENCH MOCK -->
+        <div class="hero-stage">
+          <div class="bench-window" id="hero-mock" role="region" aria-label="Interactive Smart Lab notebook preview">
+            <div class="bench-chrome">
+              <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="bench-url">http://100.64.0.1:8900/app/#/nb/resnet-cifar10</div>
+              <div class="bench-sse"><span class="sse-dot" aria-hidden="true"></span> SSE live</div>
+            </div>
+
+            <div class="bench-toolbar">
+              <div class="bench-nb-name">
+                <span class="nb-badge">rev 4</span>
+                <span>resnet-cifar10.ipynb</span>
+              </div>
+              <div class="rt-chips" role="group" aria-label="Switch demo runtime">
+                <button type="button" class="rt-chip active" data-rt="machine">
+                  <span class="rt-dot"></span>This machine
+                </button>
+                <button type="button" class="rt-chip" data-rt="ssh">
+                  <span class="rt-dot"></span>SSH box
+                </button>
+                <button type="button" class="rt-chip" data-rt="colab">
+                  <span class="rt-dot"></span>Colab
+                </button>
+                <button type="button" class="rt-chip" data-rt="kaggle">
+                  <span class="rt-dot"></span>Kaggle
+                </button>
+              </div>
+            </div>
+
+            <div class="bench-body">
+              <div class="mock-cell">
+                <div class="cell-gutter">
+                  <span class="cell-count" id="mock-count">[*]</span>
+                  <span class="cell-rt-tag" id="mock-hw">RTX 4090 · 24 GB</span>
+                </div>
+                <pre class="cell-code"><code><span class="tk-k">import</span> smartlab <span class="tk-k">as</span> lab
+<span class="tk-k">for</span> epoch <span class="tk-k">in</span> <span class="tk-f">range</span>(epochs):
+    loss, val_acc = <span class="tk-f">train_step</span>(model, opt)
+    lab.<span class="tk-f">log</span>(step=epoch, loss=loss, val_acc=val_acc)
+lab.<span class="tk-f">save_model</span>(model, <span class="tk-s">"resnet18-cifar10"</span>)</code></pre>
+              </div>
+
+              <div class="mock-chart-box">
+                <div class="mock-chart-head">
+                  <div class="mock-chart-title">
+                    <span class="metric-label">loss</span>
+                    <strong class="metric-val" id="mock-loss">0.482</strong>
+                    <span class="metric-sep">·</span>
+                    <span class="metric-label">val_acc</span>
+                    <strong class="metric-val metric-ok" id="mock-acc">0.912</strong>
+                  </div>
+                  <div class="mock-epoch" id="mock-epoch">epoch 18 / 30</div>
+                </div>
+                <svg class="mock-svg" id="mock-svg" viewBox="0 0 420 112" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="lossFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#FF6A2B" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#FF6A2B" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <g class="chart-grid">
+                    <line x1="0" y1="22" x2="420" y2="22"/>
+                    <line x1="0" y1="56" x2="420" y2="56"/>
+                    <line x1="0" y1="90" x2="420" y2="90"/>
+                  </g>
+                  <g id="mock-handoffs"></g>
+                  <path id="mock-loss-area" fill="url(#lossFill)" d=""/>
+                  <path id="mock-acc-line" fill="none" stroke="#3DD68C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d=""/>
+                  <path id="mock-loss-line" fill="none" stroke="#FF6A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d=""/>
+                  <circle id="mock-loss-dot" r="3.6" fill="#FF6A2B" cx="0" cy="0"/>
+                  <circle id="mock-acc-dot" r="3.2" fill="#3DD68C" cx="0" cy="0"/>
+                </svg>
+              </div>
+
+              <div class="mock-shelf">
+                <div class="shelf-head">
+                  <span>HOME SHELF · /data/store</span>
+                  <span id="mock-route" class="shelf-route">streaming via worker long-poll</span>
+                </div>
+                <div class="shelf-list" id="mock-shelf">
+                  <div class="shelf-item">
+                    <span class="shelf-dot"></span>
+                    <span class="shelf-id">#12</span>
+                    <span class="shelf-name">resnet18-cifar10 v3</span>
+                    <span class="shelf-rt">Kaggle</span>
+                    <span class="shelf-score">0.912</span>
+                  </div>
+                  <div class="shelf-item">
+                    <span class="shelf-dot"></span>
+                    <span class="shelf-id">#13</span>
+                    <span class="shelf-name">resnet18-cifar10 v4</span>
+                    <span class="shelf-rt">SSH box</span>
+                    <span class="shelf-score">0.938</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="mock-hint">Click any runtime chip to hand off the live run.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILM (directly under hero) -->
+    <section id="film" class="section film-section" aria-label="Product launch film">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="kicker">LAB-01 · LAUNCH FILM</span>
+          <h2>One minute from cell to checkpoint.</h2>
+          <p class="sec-lede">Music-only product demo recorded against a throwaway demo server and the native Android app.</p>
+        </div>
+
+        <div class="film-frame reveal">
+          <video controls preload="none" playsinline poster="assets/film-poster.jpg" width="1600" height="900">
+            <source src="https://github.com/OpenVibes/smartlab/releases/latest/download/SmartLab_demo.mp4" type="video/mp4">
+            Your browser does not support HTML5 video. <a href="https://github.com/OpenVibes/smartlab/releases/latest/download/SmartLab_demo.mp4">Download SmartLab_demo.mp4</a>.
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKS WITH MARQUEE -->
+    <section class="marquee-section" aria-label="Compatible tools and platforms">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span>PyTorch</span><i aria-hidden="true">·</i>
+          <span>Jupyter nbformat</span><i aria-hidden="true">·</i>
+          <span>SSH Reverse Tunnel</span><i aria-hidden="true">·</i>
+          <span>Google Colab</span><i aria-hidden="true">·</i>
+          <span>Kaggle GPU &amp; TPU</span><i aria-hidden="true">·</i>
+          <span>Tailscale</span><i aria-hidden="true">·</i>
+          <span>WireGuard</span><i aria-hidden="true">·</i>
+          <span>Ollama</span><i aria-hidden="true">·</i>
+          <span>Streamable MCP</span><i aria-hidden="true">·</i>
+          <span>Claude Code</span><i aria-hidden="true">·</i>
+          <span>Codex</span><i aria-hidden="true">·</i>
+          <span>FastAPI</span><i aria-hidden="true">·</i>
+          <span>SQLite</span><i aria-hidden="true">·</i>
+          <span>Docker Compose</span><i aria-hidden="true">·</i>
+          <span>Android Compose</span><i aria-hidden="true">·</i>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+          <span>PyTorch</span><i>·</i>
+          <span>Jupyter nbformat</span><i>·</i>
+          <span>SSH Reverse Tunnel</span><i>·</i>
+          <span>Google Colab</span><i>·</i>
+          <span>Kaggle GPU &amp; TPU</span><i>·</i>
+          <span>Tailscale</span><i>·</i>
+          <span>WireGuard</span><i>·</i>
+          <span>Ollama</span><i>·</i>
+          <span>Streamable MCP</span><i>·</i>
+          <span>Claude Code</span><i>·</i>
+          <span>Codex</span><i>·</i>
+          <span>FastAPI</span><i>·</i>
+          <span>SQLite</span><i>·</i>
+          <span>Docker Compose</span><i>·</i>
+          <span>Android Compose</span><i>·</i>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS STRIP -->
+    <section class="section stats-section" aria-label="Key numbers">
+      <div class="wrap">
+        <div class="stats-grid">
+          <div class="stat-card reveal">
+            <div class="stat-num" data-count="4">4</div>
+            <p class="stat-cap">Runtime kinds: your machine, SSH GPU boxes, Google Colab, and Kaggle.</p>
+          </div>
+          <div class="stat-card reveal">
+            <div class="stat-num" data-count="24">24</div>
+            <p class="stat-cap">MCP tools across scoped full and read-only <code>slk_</code> keys. Every change is logged with the key that made it.</p>
+          </div>
+          <div class="stat-card reveal">
+            <div class="stat-num" data-count="30" data-suffix=" d">30 d</div>
+            <p class="stat-cap">Sliding web sessions with scrypt passwords, SHA-256 token hashes, and Fernet secrets.</p>
+          </div>
+          <div class="stat-card reveal">
+            <div class="stat-num" data-count="0">0</div>
+            <p class="stat-cap">Bytes sent to any cloud tracker, analytics server, or third-party account.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="section" aria-label="Features">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="kicker">LAB-02 · WHAT YOU GET</span>
+          <h2>Every GPU you can reach. One shelf you own.</h2>
+          <p class="sec-lede">Stop stitching together notebook tabs, SSH tmux panes, and forgotten output folders.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card feature-card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+            </div>
+            <h3>Four runtimes, honest trade-offs.</h3>
+            <p>Run <code>smartlab-worker.py</code> on your own PC, let Smart Lab reverse-tunnel into an SSH GPU box, paste one cell into Colab (requires an ephemeral Tailscale auth key), or dispatch batch jobs to Kaggle using your own GPU/TPU quota.</p>
+          </article>
+
+          <article class="card feature-card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 9 2 2-2 2"/><path d="M13 13h3"/></svg>
+            </div>
+            <h3>Versioned notebooks, live kernels.</h3>
+            <p>A zero-build CodeMirror editor with <code>Shift+Enter</code> execution, tab completion, variable inspector, ANSI tracebacks, and automatic save checkpoints you can restore in one click.</p>
+          </article>
+
+          <article class="card feature-card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>
+            </div>
+            <h3>Live curves and side-by-side runs.</h3>
+            <p>Call <code>lab.log()</code> from any runtime and watch curves draw over SSE. Tick two or more runs to compare final metrics with automatic best-value markers, parameters, and overlaid series.</p>
+          </article>
+
+          <article class="card feature-card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </div>
+            <h3>A model registry on plain disk.</h3>
+            <p><code>lab.save_model()</code> stores PyTorch, Hugging Face, Keras, scikit-learn, or raw files as numbered versions (<code>v1</code>, <code>v2</code>…) tied to the run and runtime, with <code>best</code> and <code>candidate</code> stages.</p>
+          </article>
+
+          <article class="card feature-card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </div>
+            <h3>Local Ollama help and 24 MCP tools.</h3>
+            <p>Explain errors or draft cells with a local Ollama model (<code>qwen2.5:7b</code>), or give Claude Code and Codex a scoped <code>slk_</code> key at <code>/mcp</code> to edit notebooks, launch runs, and read results.</p>
+          </article>
+
+          <article class="card feature-card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            </div>
+            <h3>Web bench and native Android app.</h3>
+            <p>Manage everything in a fast vanilla JS web app with <code>⌘K</code> search, or check running jobs, GPU meters, and finished-run alerts from the Kotlin/Compose Android app.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREENS -->
+    <section id="screens" class="section" aria-label="Application screenshots">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="kicker">LAB-03 · SCREENS</span>
+          <h2>One bench for code, curves, and GPUs.</h2>
+          <p class="sec-lede">Every screenshot below comes from a throwaway <code>smartlab demo</code> server with made-up projects, runs, and models.</p>
+        </div>
+
+        <div class="screen-tabs reveal" role="tablist" aria-label="Screenshot views">
+          <button type="button" role="tab" id="tab-notebook" aria-selected="true" aria-controls="panel-screen" data-shot="notebook">Notebook editor</button>
+          <button type="button" role="tab" id="tab-run" aria-selected="false" aria-controls="panel-screen" data-shot="run">Run charts</button>
+          <button type="button" role="tab" id="tab-compare" aria-selected="false" aria-controls="panel-screen" data-shot="compare">Compare runs</button>
+          <button type="button" role="tab" id="tab-runtimes" aria-selected="false" aria-controls="panel-screen" data-shot="runtimes">Runtimes</button>
+          <button type="button" role="tab" id="tab-models" aria-selected="false" aria-controls="panel-screen" data-shot="models">Model registry</button>
+          <button type="button" role="tab" id="tab-overview" aria-selected="false" aria-controls="panel-screen" data-shot="overview">Lab overview</button>
+          <button type="button" role="tab" id="tab-phone-run" aria-selected="false" aria-controls="panel-screen" data-shot="phone-run">Phone: Run charts</button>
+          <button type="button" role="tab" id="tab-phone-rt" aria-selected="false" aria-controls="panel-screen" data-shot="phone-rt">Phone: Runtimes</button>
+        </div>
+
+        <div id="panel-screen" class="screen-stage reveal" role="tabpanel" aria-labelledby="tab-notebook">
+          <figure class="shot-figure active" data-shot="notebook">
+            <div class="shot-frame desktop-frame">
+              <img src="assets/shots/notebook-editor.webp" width="2880" height="1800" alt="Smart Lab notebook editor with a PyTorch CIFAR-10 ResNet notebook, runtime switcher set to Workstation, Run as job button, and project index">
+            </div>
+            <figcaption>Notebook editor with parameterized cells, runtime picker, save checkpoints, and live variable inspector.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="run" hidden>
+            <div class="shot-frame desktop-frame">
+              <img src="assets/shots/run-detail.webp" width="2880" height="1800" loading="lazy" alt="Smart Lab run detail page showing loss, validation loss, validation accuracy, and learning rate charts alongside the registered resnet18-cifar10 v3 model">
+            </div>
+            <figcaption>Run #4 detail: live metric charts, hyperparameters, executed cells, saved artifacts, and linked model version.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="compare" hidden>
+            <div class="shot-frame desktop-frame">
+              <img src="assets/shots/compare-runs.webp" width="2880" height="1800" loading="lazy" alt="Smart Lab run comparison screen showing three vision runs side by side with best metric checkmarks, parameter diffs, and overlaid curves">
+            </div>
+            <figcaption>Side-by-side comparison across three runs with automatic best-metric checkmarks, parameter table, and overlaid curves.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="runtimes" hidden>
+            <div class="shot-frame desktop-frame">
+              <img src="assets/shots/runtimes.webp" width="2880" height="1800" loading="lazy" alt="Smart Lab runtimes page showing Workstation RTX 4090 live GPU utilization and memory bars, an A100 SSH box, Google Colab, and Kaggle">
+            </div>
+            <figcaption>Runtimes dashboard: live RTX 4090 GPU, VRAM, CPU, and RAM meters alongside SSH, Colab, and Kaggle targets.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="models" hidden>
+            <div class="shot-frame desktop-frame">
+              <img src="assets/shots/models.webp" width="2880" height="1800" loading="lazy" alt="Smart Lab model registry page for resnet18-cifar10 showing accuracy and loss across versions v1 through v3 and stage badge">
+            </div>
+            <figcaption>Model registry for resnet18-cifar10: metric history across versions, best stage badge, and one-click zip downloads.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="overview" hidden>
+            <div class="shot-frame desktop-frame">
+              <img src="assets/shots/lab-overview.webp" width="2880" height="1800" loading="lazy" alt="Smart Lab overview showing counts of notebooks, runs, active jobs, models, storage used, active ViT-S run, and runtime statuses">
+            </div>
+            <figcaption>Lab home: active runs, project index, live runtime statuses, and total stored results at a glance.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="phone-run" hidden>
+            <div class="shot-frame phone-frame">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <img src="assets/shots/phone-run-detail.webp" width="1134" height="2532" loading="lazy" alt="The Smart Lab Android app on a finished run: status, notes and live loss and val_loss charts">
+            </div>
+            <figcaption>A finished run in the Android app: how long it took, your notes, and a chart for every metric.</figcaption>
+          </figure>
+
+          <figure class="shot-figure" data-shot="phone-rt" hidden>
+            <div class="shot-frame phone-frame">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <img src="assets/shots/phone-runtimes.webp" width="1134" height="2532" loading="lazy" alt="Runtimes in the Smart Lab Android app: a workstation with live GPU, GPU memory and RAM bars, then the SSH, Colab and Kaggle runtimes">
+            </div>
+            <figcaption>Every runtime in the Android app, with live GPU load, temperature and memory, over your own Tailscale network.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" class="section" aria-label="How Smart Lab works">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="kicker">LAB-04 · HOW IT WORKS</span>
+          <h2>Compute goes out. Results come home.</h2>
+          <p class="sec-lede">One container owns your notebooks, runs, and models. Workers pull work out over your private network—or through an SSH reverse tunnel—and ship everything back.</p>
+        </div>
+
+        <div class="arch-diagram reveal">
+          <div class="arch-node">
+            <span class="arch-tag">WEB · ANDROID · MCP</span>
+            <h3>You &amp; your agents</h3>
+            <p>Edit cells in <code>/app/</code>, check runs on Android, or let Claude Code and Codex drive 24 tools at <code>/mcp</code>.</p>
+          </div>
+
+          <div class="arch-wire" aria-hidden="true">
+            <svg viewBox="0 0 120 24" preserveAspectRatio="none">
+              <line class="wire-base" x1="0" y1="12" x2="120" y2="12"/>
+              <line class="wire-pulse" x1="0" y1="12" x2="120" y2="12"/>
+            </svg>
+            <span>HTTP + SSE</span>
+          </div>
+
+          <div class="arch-node arch-node-center">
+            <span class="arch-tag">:8900 · DOCKER · OLLAMA</span>
+            <h3>Smart Lab Server</h3>
+            <p>FastAPI + SQLite + Fernet vault. Writes plain folders to <code>/data/store</code> and talks to local Ollama on <code>127.0.0.1</code>.</p>
+          </div>
+
+          <div class="arch-wire" aria-hidden="true">
+            <svg viewBox="0 0 120 24" preserveAspectRatio="none">
+              <line class="wire-base" x1="0" y1="12" x2="120" y2="12"/>
+              <line class="wire-pulse wire-pulse-2" x1="0" y1="12" x2="120" y2="12"/>
+            </svg>
+            <span>jobs ↔ results</span>
+          </div>
+
+          <div class="arch-node">
+            <span class="arch-tag">4 RUNTIME KINDS</span>
+            <h3>Any GPU runtime</h3>
+            <p>Your own box, an <code>ssh -R</code> GPU rental, a Colab cell on your tailnet, or a private Kaggle batch kernel.</p>
+          </div>
+        </div>
+
+        <div class="facts-grid">
+          <div class="fact-card reveal">
+            <h3>Boring security, on purpose.</h3>
+            <p>Plain HTTP is meant to stay inside Tailscale or WireGuard—nothing opens to the internet. Passwords use scrypt (10+ characters, 5-try lockout), tokens (<code>sls_</code>, <code>slk_</code>, <code>slw_</code>) are SHA-256 hashed, and Kaggle/Tailscale keys are Fernet-encrypted on disk.</p>
+          </div>
+          <div class="fact-card reveal">
+            <h3>Honest about Colab and Kaggle.</h3>
+            <p>Colab needs an ephemeral Tailscale auth key (pre-signed with <code>tailscale lock sign</code> if Tailnet Lock is on) and an open browser tab. Kaggle runs batch jobs only, uses your own GPU/TPU quota, and has no cancel API.</p>
+          </div>
+          <div class="fact-card reveal">
+            <h3>Plain files, zero lock-in.</h3>
+            <p>Every notebook (<code>.ipynb</code>), executed copy, CSV, figure, and model version sits in ordinary folders under <code>/data/store</code>. Sync, rsync, or back up the whole lab with tools you already trust.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL -->
+    <section id="install" class="section" aria-label="Installation instructions">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="kicker">LAB-05 · INSTALL</span>
+          <h2>Up in three commands.</h2>
+          <p class="sec-lede">Requires Docker with Compose v2 on a Linux host on your Tailscale or WireGuard network.</p>
+        </div>
+
+        <ol class="steps-list">
+          <li class="step-card reveal">
+            <span class="step-num">01</span>
+            <div class="step-body">
+              <h3>Clone the repository</h3>
+              <div class="code-row">
+                <pre><code>git clone https://github.com/OpenVibes/smartlab.git &amp;&amp; cd smartlab/server</code></pre>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/OpenVibes/smartlab.git && cd smartlab/server">Copy</button>
+              </div>
+            </div>
+          </li>
+
+          <li class="step-card reveal">
+            <span class="step-num">02</span>
+            <div class="step-body">
+              <h3>Copy settings and start the container</h3>
+              <div class="code-row">
+                <pre><code>cp .env.example .env &amp;&amp; docker compose up -d --build</code></pre>
+                <button type="button" class="copy-btn" data-copy="cp .env.example .env && docker compose up -d --build">Copy</button>
+              </div>
+            </div>
+          </li>
+
+          <li class="step-card reveal">
+            <span class="step-num">03</span>
+            <div class="step-body">
+              <h3>Open the lab over Tailscale</h3>
+              <div class="code-row">
+                <pre><code>http://100.64.0.1:8900/app/</code></pre>
+                <button type="button" class="copy-btn" data-copy="http://100.64.0.1:8900/app/">Copy</button>
+              </div>
+              <p class="step-note">Replace <code>100.64.0.1</code> with your server's tailnet address. The first account you register becomes the owner and sign-up closes automatically.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="demo-strip reveal">
+          <div class="demo-strip-copy">
+            <strong>Want to kick the tires locally first?</strong>
+            <span>Launch a throwaway server with made-up runs and sign in as <code>demo@example.com</code> / <code>demo-password-1</code>.</span>
+          </div>
+          <div class="code-row demo-code-row">
+            <pre><code>uv venv &amp;&amp; uv pip install -e . &amp;&amp; .venv/bin/smartlab demo --port 8901</code></pre>
+            <button type="button" class="copy-btn" data-copy="uv venv && uv pip install -e . && .venv/bin/smartlab demo --port 8901">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="cta-band" aria-label="Get Smart Lab">
+      <div class="wrap cta-inner reveal">
+        <h2>Stop losing runs to dead tabs.</h2>
+        <p>Keep every notebook, curve, and model checkpoint on hardware you own.</p>
+        <div class="cta-buttons">
+          <a class="btn btn-cta-dark" href="https://github.com/OpenVibes/smartlab/releases/latest/download/SmartLab-android.apk">Download Android APK</a>
+          <a class="btn btn-cta-outline" href="https://github.com/OpenVibes/smartlab" target="_blank" rel="noopener">Read the code on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="wrap footer-inner">
+      <div class="footer-left">
+        <div class="footer-brand">
+          <img src="assets/favicon.svg" width="22" height="22" alt="" aria-hidden="true">
+          <strong>Smart Lab</strong>
+          <span>· MIT licensed. Part of OpenVibes.</span>
+        </div>
+        <p class="trademarks">
+          Google Colab, Kaggle, Jupyter, PyTorch, Tailscale, WireGuard, Ollama, Android, Claude, and Codex are trademarks of their respective owners. Smart Lab is not affiliated with or endorsed by any of them.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/OpenVibes/smartlab" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/OpenVibes/smartlab/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/OpenVibes/smartlab/blob/main/CONTRACT.md" target="_blank" rel="noopener">API Contract</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

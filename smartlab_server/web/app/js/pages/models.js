@@ -15,7 +15,7 @@ export async function list(main) {
     clear(page).append(h("div.page-head", h("div.grow", h("h1", "Models"), h("div.muted", "Saved by notebooks with lab.save_model(). Every save is a new version, tied to the run that made it."))));
     if (!r.models.length) {
       page.append(h("div.panel.empty", h("b", "No models yet"),
-        h("pre.cmd", { style: { textAlign: "left", maxWidth: "520px", margin: "12px auto 0" } }, "import smartlab as lab\ntorch.save(model.state_dict(), lab.path(\"model.pt\"))\nlab.save_model(\"resnet18-cifar10\", \"model.pt\",\n               metrics={\"acc\": 0.91})")));
+        h("pre.cmd", { style: { textAlign: "left", maxWidth: "520px", margin: "12px auto 0" } }, "import smartlab as lab\ntorch.save(model.state_dict(), lab.path(\"model.pt\"))\nlab.save_model(lab.path(\"model.pt\"), \"resnet18-cifar10\",\n               metrics={\"acc\": 0.91})")));
       return;
     }
     const cards = h("div.cards.stagger");
