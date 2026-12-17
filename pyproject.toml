@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-kaggle = ["kaggle>=2.2"]
+kaggle = ["kaggle>=2.2", "six>=1.16"]  # kaggle 2.2.5 imports six without listing it
 test = ["pytest>=8", "jupyter_client>=8", "ipykernel>=6"]
 
 [project.scripts]
