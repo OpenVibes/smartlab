@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssh-client 
 WORKDIR /src
 RUN pip install --no-cache-dir "fastapi>=0.115" "uvicorn[standard]>=0.30" "pydantic>=2.7" "httpx>=0.27" \
       "python-multipart>=0.0.9" "cryptography>=43" "mcp<2" "kaggle>=2.2" "six>=1.16" \
-      "pytest>=8" "jupyter_client>=8" "ipykernel>=6"
+      "pytest>=8" "jupyter_client>=8" "ipykernel>=6" "nbclient>=0.10" "nbformat>=5.10"
 COPY pyproject.toml README.md LICENSE ./
 COPY smartlab_server ./smartlab_server
 COPY tests ./tests

@@ -52,7 +52,7 @@ except ImportError:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "nbclient", "nbformat", "ipykernel"])
 import nbformat
 from nbclient import NotebookClient
-nb = nbformat.from_dict(NB)
+nb = nbformat.reads(json.dumps(NB), as_version=4)  # joins list sources; from_dict leaves them as lists
 OUT = os.path.join(WORK, "__EXECUTED__")
 def save():
     try:
