@@ -133,6 +133,18 @@ def ram_total() -> float:
     return 0.0
 
 
+def mac_ram_used() -> float:
+    """GB in use on macOS, counted like Activity Monitor's "Memory Used": app memory + wired + compressed."""
+    out = run_out(["vm_stat"])
+    m = re.search(r"page size of (\d+) bytes", out)
+    pages = {k.strip().strip('"'): int(v.strip().rstrip(".")) for k, v in re.findall(r"^([^:\n]+):\s+(\d+)\.?$", out, re.M)}
+    if not m or not pages:
+        return 0.0
+    app = pages.get("Anonymous pages", pages.get("Pages active", 0)) - pages.get("Pages purgeable", 0)
+    used = max(app, 0) + pages.get("Pages wired down", 0) + pages.get("Pages occupied by compressor", 0)
+    return used * int(m.group(1)) / 2**30
+
+
 def stats() -> dict:
     s: dict = {}
     out = run_out(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
@@ -155,6 +167,8 @@ def stats() -> dict:
         s["ram_used"] = round((mi["MemTotal"] - mi.get("MemAvailable", 0)) / 2**20, 1)
     except Exception:  # noqa: BLE001
         s["ram_total"] = round(ram_total(), 1)
+        if platform.system() == "Darwin":
+            s["ram_used"] = round(min(mac_ram_used(), s["ram_total"] or 1e9), 1)
     try:
         s["disk_free"] = round(shutil.disk_usage(HOME).free / 2**30, 1)
     except OSError:
