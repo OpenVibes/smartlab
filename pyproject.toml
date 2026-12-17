@@ -22,6 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 kaggle = ["kaggle>=2.2", "six>=1.16"]  # kaggle 2.2.5 imports six without listing it
+colab = ["google-colab-cli>=0.8.1,<0.9"]  # Colab through Google's API: the CLI and its Google sign-in libraries
 test = ["pytest>=8", "jupyter_client>=8", "ipykernel>=6", "nbclient>=0.10", "nbformat>=5.10"]
 
 [project.scripts]

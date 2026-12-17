@@ -39,7 +39,8 @@ Experiments end up scattered everywhere: a script on a laptop, a rented GPU box 
 
 - **Your own machines.** Run `smartlab-worker.py` on a laptop, desktop, or the server itself. It connects out over HTTP long-polling—nothing listens on the worker—and uses whichever Python environment you point `--python` at.
 - **Rented GPU boxes over SSH.** Add Smart Lab's generated ed25519 public key to `~/.ssh/authorized_keys`. The server opens an `ssh -R` reverse tunnel and pipes `worker.py` over stdin, so the remote GPU box needs no route to your private network.
-- **Google Colab.** Copy one bootstrap cell into Colab. It installs Tailscale in userspace mode (`--tun=userspace-networking`), joins your tailnet as an ephemeral node, and starts the worker. *Honest note:* this requires an ephemeral Tailscale auth key (pre-signed with `tailscale lock sign <key>` if Tailnet Lock is enabled) and keeping the Colab tab open.
+- **Google Colab, through Google's API.** Sign in with Google once (Runtimes → Colab → Sign in with Google: you paste back the code Google shows). For every batch job Smart Lab drives Google's own [Colab CLI](https://github.com/googlecolab/google-colab-cli): it asks for a fresh runtime (`cpu`, `gpu-t4`; `gpu-l4`, `gpu-a100`, `gpu-h100`, `gpu-g4`, `tpu-v5e1`, `tpu-v6e1` with Colab Pro or compute units), uploads the notebook, checks on it every minute, packs `/content/smartlab/out` when it ends, brings it home and releases the runtime. Nothing to paste into Colab, no tab to keep open, and no tailnet key. *Honest note:* jobs only (no interactive cells), it uses your account's Colab quota, and the refresh token (scopes: email + Colab) is kept encrypted on your server.
+- **Google Colab, by pasting a cell.** For interactive cells, copy one bootstrap cell into Colab instead. It installs Tailscale in userspace mode (`--tun=userspace-networking`), joins your tailnet as an ephemeral node, and starts the worker. *Honest note:* this requires an ephemeral Tailscale auth key (pre-signed with `tailscale lock sign <key>` if Tailnet Lock is enabled) and keeping the Colab tab open.
 - **Kaggle.** Batch jobs only (`cpu`, `gpu-t4`, `tpu-v5e`). Smart Lab pushes your notebook as a private Kaggle kernel (`<you>/smartlab-<project>-<notebook>`), pulls progress while it runs, and downloads `/kaggle/working` when it finishes. *Honest note:* jobs use your own Kaggle GPU/TPU quota, poll every 30 seconds by default, and cannot be cancelled through Kaggle's API (cancelling stops tracking and gives you the Kaggle link).
 
 **Models and plain files**
@@ -129,7 +130,8 @@ Open `http://127.0.0.1:8901/app/` and sign in with `demo@example.com` / `demo-pa
 |---|---|---|---|---|
 | **Your machine** (`machine`) | Yes | Yes | `smartlab-worker.py` long-polls the server over HTTP | Must reach the server (for example over Tailscale); needs Python 3.9+ |
 | **SSH box** (`ssh`) | Yes | Yes | Server opens `ssh -R` reverse tunnel and streams `worker.py` | Requires adding Smart Lab's ed25519 key to `~/.ssh/authorized_keys` |
-| **Google Colab** (`colab`) | Yes | Yes | One cell runs userspace `tailscaled` + `smartlab-worker.py` | Needs an ephemeral Tailscale auth key (pre-signed if Tailnet Lock is on) and an open Colab tab |
+| **Google Colab, API** (`colab`, mode `api`) | No | Yes | Google's Colab CLI on the server, signed in with your Google account | Uses your Colab quota or compute units; free accounts get CPU and T4 |
+| **Google Colab, cell** (`colab`, mode `cell`) | Yes | Yes | One cell runs userspace `tailscaled` + `smartlab-worker.py` | Needs an ephemeral Tailscale auth key (pre-signed if Tailnet Lock is on) and an open Colab tab |
 | **Kaggle** (`kaggle`) | No | Yes | Private Kaggle kernel via Kaggle API (`cpu`, `gpu-t4`, `tpu-v5e`) | Uses your own Kaggle GPU/TPU quota; polls every 30 s; no cancel API |
 
 ### Recording results inside a notebook

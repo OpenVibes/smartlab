@@ -4,7 +4,8 @@ Kinds:
   machine  any computer running `smartlab-worker` that can reach the server (this PC, a laptop, a desktop)
   ssh      a GPU box you rent or own: the server starts the worker there over SSH, talking back through the
            SSH connection itself (a reverse tunnel), so the box never needs to reach your network
-  colab    a Google Colab runtime: one bootstrap cell joins your tailnet and starts the worker
+  colab    Google Colab, two ways: mode "api" (Smart Lab signs in to Google and drives Colab's own CLI: jobs only,
+           nothing to paste) or mode "cell" (one bootstrap cell joins your tailnet and starts the worker)
   kaggle   Kaggle's free GPUs/TPUs: whole notebooks are sent as private Kaggle runs, results come back here
 
 Workers long-poll `GET /api/v1/worker/poll` for commands and post events back. Each interactive session is a
@@ -31,7 +32,7 @@ KINDS = ("machine", "ssh", "colab", "kaggle")
 WORKER_PREFIX = "slw_"
 ONLINE_S = 45
 LOST_S = 300
-SECRET_FIELDS = {"kaggle": ("token", "key"), "colab": ("authkey",), "ssh": (), "machine": ()}
+SECRET_FIELDS = {"kaggle": ("token", "key"), "colab": ("authkey", "google"), "ssh": (), "machine": ()}
 
 
 def _h(v: str) -> str:
@@ -100,6 +101,7 @@ class Hub:
         self.execs: dict[str, Exec] = {}
         self.replies: dict[str, asyncio.Future] = {}
         self.kaggle = None          # set by app: KaggleRunner
+        self.colab = None           # set by app: ColabRunner (Colab through Google's API)
         self.ssh = None             # set by app: SSHManager
         lab.on_run_finished.append(self._forget_run)
 
@@ -121,9 +123,19 @@ class Hub:
             self.live[rid] = Live(rid)
         return self.live[rid]
 
+    @staticmethod
+    def colab_api(r: dict[str, Any]) -> bool:
+        return r["kind"] == "colab" and (jload(r["config"], {}) or {}).get("mode") == "api"
+
+    def jobs_only(self, r: dict[str, Any]) -> bool:
+        """Kaggle and Colab through the API run whole notebooks only; there's no worker to talk to."""
+        return r["kind"] == "kaggle" or self.colab_api(r)
+
     def online(self, r: dict[str, Any]) -> bool:
         if r["kind"] == "kaggle":
             return bool(self.config(r, secrets_=True).get("token") or self.config(r, secrets_=True).get("key"))
+        if self.colab_api(r):
+            return bool((jload(r["config"], {}) or {}).get("google"))
         return time.time() - self.L(r["id"]).last_seen < ONLINE_S
 
     def config(self, r: dict[str, Any], secrets_: bool = False) -> dict[str, Any]:
@@ -135,7 +147,7 @@ class Hub:
                     c[k] = plain
                 else:
                     c[k] = None
-                    c[k + "_hint"] = Vault.hint(plain)
+                    c[k + "_hint"] = "signed in" if k == "google" else Vault.hint(plain)
         return c
 
     def out(self, r: dict[str, Any]) -> dict[str, Any]:
@@ -144,10 +156,11 @@ class Hub:
         active = self.db.val("SELECT COUNT(*) FROM runs WHERE runtime_id=? AND mode='batch'"
                              " AND status IN ('queued','starting','running')", (r["id"],), 0)
         info = jload(r["info"], {}) or {}
-        state = "ready" if self.online(r) else ("waiting" if r["kind"] != "kaggle" else "needs key")
+        jobs = self.jobs_only(r)
+        state = "ready" if self.online(r) else ("waiting" if not jobs else "needs key")
         if r["kind"] == "ssh" and self.ssh is not None and state != "ready":
             state = self.ssh.state(r["id"]) or "offline"
-        elif r["kind"] in ("machine", "colab") and state != "ready":
+        elif r["kind"] in ("machine", "colab") and not jobs and state != "ready":
             state = "offline" if r["last_seen"] or live.last_seen else "waiting"
         if state == "ready" and (any(s.state == "busy" for s in sess) or active):
             state = "busy"
@@ -155,7 +168,7 @@ class Hub:
                 "online": self.online(r), "config": self.config(r), "info": info, "stats": live.stats,
                 "last_seen": iso(max(r["last_seen"] or 0, live.last_seen) or None),
                 "sessions": len(sess), "active_runs": active, "enabled": bool(r["enabled"]),
-                "interactive": r["kind"] != "kaggle", "created_at": iso(r["created_at"])}
+                "interactive": not jobs, "created_at": iso(r["created_at"])}
 
     def list(self) -> list[dict[str, Any]]:
         return [self.out(r) for r in self.db.q("SELECT * FROM runtimes ORDER BY id")]
@@ -172,7 +185,7 @@ class Hub:
             slug, i = f"{base}-{i}", i + 1
         token = None
         th = None
-        if kind != "kaggle":
+        if kind != "kaggle" and not (kind == "colab" and cfg.get("mode") == "api"):
             token = WORKER_PREFIX + secrets.token_urlsafe(32)
             th = _h(token)
         rid = self.db.x("INSERT INTO runtimes(slug,name,kind,config,token_hash,created_at) VALUES(?,?,?,?,?,?)",
@@ -190,7 +203,7 @@ class Hub:
         allowed = {
             "machine": {"description"},
             "ssh": {"host", "port", "user", "python", "workdir", "description", "setup"},
-            "colab": {"authkey", "description"},
+            "colab": {"authkey", "description", "mode", "accelerator"},
             "kaggle": {"token", "username", "key", "accelerator", "internet", "description", "datasets"},
         }[kind]
         cfg = dict(old)
@@ -211,6 +224,13 @@ class Hub:
                     cfg[k] = str(cfg[k]).strip()
                     if any(ch in cfg[k] for ch in "\n\r\x00") or (k == "host" and cfg[k].startswith("-")):
                         raise Invalid(f"That {k} isn't allowed.")
+        if kind == "colab":
+            cfg["mode"] = "api" if cfg.get("mode") == "api" else "cell"
+            if cfg["mode"] == "api":
+                acc = cfg.get("accelerator") or "gpu-t4"
+                if acc not in COLAB_ACCELERATORS:
+                    raise Invalid("accelerator is one of: " + ", ".join(COLAB_ACCELERATORS))
+                cfg["accelerator"] = acc
         if kind == "kaggle":
             acc = cfg.get("accelerator") or "gpu-t4"
             if acc not in ACCELERATORS:
@@ -237,6 +257,8 @@ class Hub:
         r = self.row(ref)
         if r["kind"] == "kaggle":
             raise Invalid("Kaggle runtimes use your Kaggle token, not a worker token.")
+        if self.colab_api(r):
+            raise Invalid("This Colab runtime goes through Google's API: it signs in with Google, not a worker token.")
         token = self.issue_token(r["id"])
         self.lab.log(actor, "runtime.token", r["name"])
         return {**self.out(self.row(r["id"])), "worker_token": token}
@@ -454,6 +476,9 @@ class Hub:
     def _require_worker(self, r: dict[str, Any]) -> None:
         if r["kind"] == "kaggle":
             raise Invalid("Kaggle runs whole notebooks: use run_notebook (or Run on Kaggle) instead of running cells.")
+        if self.colab_api(r):
+            raise Invalid(f"{r['name']} runs whole notebooks on Colab: use run_notebook (or Run as a job) instead of "
+                          "running cells.")
         if not r["enabled"]:
             raise Unavailable(f"{r['name']} is turned off.")
         if not self.online(r):
@@ -574,6 +599,15 @@ class Hub:
             options.setdefault("internet", cfg.get("internet", True))
             if cfg.get("datasets") and "datasets" not in options:
                 options["datasets"] = cfg["datasets"]
+        elif self.colab_api(r):
+            cfg = self.config(r, secrets_=True)
+            if not cfg.get("google"):
+                raise Invalid(f"Sign in with Google on {r['name']} first (Runtimes → {r['name']} → Sign in with Google).")
+            options.setdefault("accelerator", cfg.get("accelerator") or "gpu-t4")
+            if options["accelerator"] not in COLAB_ACCELERATORS:
+                raise Invalid("On Colab, accelerator is one of: " + ", ".join(COLAB_ACCELERATORS))
+            for k in ("datasets", "internet"):
+                options.pop(k, None)
         else:
             self._require_worker(r)
         doc = with_params(doc, params)
@@ -585,6 +619,10 @@ class Hub:
         if r["kind"] == "kaggle":
             assert self.kaggle is not None
             self.kaggle.start(run["id"])
+            return self.lab.run_out(self.lab.run_row(run["id"]))
+        if self.colab_api(r):
+            assert self.colab is not None
+            self.colab.start(run["id"])
             return self.lab.run_out(self.lab.run_row(run["id"]))
         s = Session(id=f"s{run['id']}", runtime_id=r["id"], run_id=run["id"], key=("batch", run["id"]),
                     notebook_id=n["id"], mode="batch")
@@ -610,6 +648,8 @@ class Hub:
             return self.lab.run_out(run)
         if run["provider"] == "kaggle" and self.kaggle is not None:
             self.kaggle.cancel(run_id)
+        if run["provider"] == "colab" and self.colab is not None and (jload(run["external"], {}) or {}).get("session"):
+            self.colab.cancel(run_id)
         for s in list(self.sessions.values()):
             if s.run_id == run_id:
                 self.control(s, "stop")
@@ -634,6 +674,8 @@ class Hub:
         """Runs whose runtime vanished for good are failed; dead sessions are dropped."""
         now = time.time()
         for r in self.db.q("SELECT * FROM runtimes WHERE kind != 'kaggle'"):
+            if self.colab_api(r):
+                continue
             live = self.L(r["id"])
             gone = now - max(live.last_seen, 0) > LOST_S
             if not gone:
@@ -651,10 +693,15 @@ class Hub:
         for run in self.db.q("SELECT * FROM runs WHERE status IN ('queued','starting','running')"):
             if run["provider"] == "kaggle" and self.kaggle is not None and run["mode"] == "batch":
                 self.kaggle.start(run["id"], resume=True)
+            elif (run["provider"] == "colab" and self.colab is not None and run["mode"] == "batch"
+                  and (jload(run["external"], {}) or {}).get("session")):
+                self.colab.start(run["id"], resume=True)
             else:
                 self.lab.set_run(run["id"], "failed" if run["mode"] == "batch" else "ended",
                                  error="Smart Lab restarted while this was running." if run["mode"] == "batch" else None)
 
+
+from .colab_api import ACCELERATORS as COLAB_ACCELERATORS  # noqa: E402
 
 ACCELERATORS = {
     "cpu": None,

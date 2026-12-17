@@ -1,7 +1,7 @@
 // Shared app state: who is signed in, and cached lists that live events keep fresh.
 import { get, live } from "./api.js";
 
-export const state = { me: null, projects: [], notebooks: [], runtimes: [], accelerators: [], server: "", active: 0 };
+export const state = { me: null, projects: [], notebooks: [], runtimes: [], accelerators: [], colabAccelerators: [], server: "", active: 0 };
 const subs = new Set();
 export const onChange = (fn) => { subs.add(fn); return () => subs.delete(fn); };
 const changed = (what) => subs.forEach((fn) => fn(what));
@@ -13,7 +13,7 @@ export async function loadProjects() {
 }
 export async function loadRuntimes() {
   const r = await get("/runtimes");
-  state.runtimes = r.runtimes; state.accelerators = r.accelerators; state.server = r.server;
+  state.runtimes = r.runtimes; state.accelerators = r.accelerators; state.colabAccelerators = r.colab_accelerators || []; state.server = r.server;
   changed("runtimes");
 }
 export async function loadActive() {

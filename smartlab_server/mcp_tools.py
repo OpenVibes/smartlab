@@ -24,7 +24,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import nb as nbf
 from .db import Forbidden, Invalid, LabError, jload
-from .hub import ACCELERATORS, Hub
+from .hub import ACCELERATORS, COLAB_ACCELERATORS, Hub
 from .lab import TERMINAL, Actor, Lab
 
 INSTRUCTIONS = """Smart Lab is the user's self-hosted research lab: Jupyter notebooks that run on several runtimes
@@ -39,7 +39,8 @@ model kept in an organized store on their server.
 - Inside notebooks record results with `import smartlab as lab`: `lab.log(step=…, loss=…)`,
   `lab.param(lr=…)`, `lab.save(path)`, `lab.save_model(model, "name")`. Those become charts, artifacts and
   model versions.
-- Kaggle runs use the user's free Kaggle GPU quota and take minutes to start; prefer the user's own runtimes
+- Kaggle runs use the user's free Kaggle GPU quota and take minutes to start; Colab runs (through Google's API)
+  use the user's Colab quota or compute units. Prefer the user's own runtimes
   for quick checks, and don't start long or GPU-heavy runs the user didn't ask for.
 - Waits are capped (run_cells/run_code 120 s, wait_for_run 300 s); call again to keep waiting.
 """
@@ -99,6 +100,7 @@ class Tools:
                 "projects": [{k: p[k] for k in ("slug", "name", "description", "notebooks", "runs", "models")}
                              for p in self.lab.projects()],
                 "runtimes": rts, "kaggle_accelerators": list(ACCELERATORS),
+                "colab_accelerators": list(COLAB_ACCELERATORS),
                 "active_runs": [_slim_run(r) for r in self.lab.runs(status="active", limit=20)],
                 "recent_runs": [_slim_run(r) for r in self.lab.runs(limit=8)]}
 
@@ -410,7 +412,7 @@ def _build(tools: Tools, scope_name: str) -> FastMCP:
         async def run_code(runtime: str, code: str, project: str = "", wait_seconds: int = 60) -> str:
             return await call(tools.run_code, runtime, code, project, wait_seconds)
 
-        @mcp.tool(description="Run a whole notebook as a recorded batch run on a runtime, optionally with params (set as variables after the 'parameters'-tagged cell). Kaggle: accelerator cpu|gpu-t4|tpu-v5e, datasets ['owner/dataset']. Returns the run id; then call wait_for_run.")
+        @mcp.tool(description="Run a whole notebook as a recorded batch run on a runtime, optionally with params (set as variables after the 'parameters'-tagged cell). Kaggle: accelerator cpu|gpu-t4|tpu-v5e, datasets ['owner/dataset']. Colab (signed in through Google's API): accelerator cpu|gpu-t4 (free) or gpu-l4|gpu-a100|gpu-h100|gpu-g4|tpu-v5e1|tpu-v6e1 (paid plans); it starts a fresh Colab machine for the run and releases it afterwards. Returns the run id; then call wait_for_run.")
         async def run_notebook(notebook: str, runtime: str, params: dict[str, Any] | None = None, accelerator: str = "",
                                datasets: list[str] | None = None, internet: bool | None = None, title: str = "",
                                continue_on_error: bool = False) -> str:

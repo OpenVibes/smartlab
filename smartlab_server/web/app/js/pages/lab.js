@@ -6,6 +6,7 @@ import { makeEditor } from "../editor.js";
 import { renderOutputs, outputsText } from "../outputs.js";
 import { lineChart, meter } from "../charts.js";
 import { runRow, runsTable } from "./runs.js";
+import { COLAB_ACCS } from "./runtimes.js";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, "").slice(0, 8);
 
@@ -566,11 +567,19 @@ export async function notebook(main, ref) {
       h("label.row", { style: { marginBottom: "12px" } }, internet, "Internet on (pip install, downloads)"));
     const cont = h("input", { type: "checkbox" });
     const inputs = params.map((p) => ({ p, el: h("input.text.mono", { value: p.raw }) }));
-    const showKag = () => kag.classList.toggle("hidden", rt(+sel.value)?.kind !== "kaggle");
+    const isColabApi = () => { const r = rt(+sel.value); return r?.kind === "colab" && r?.config?.mode === "api"; };
+    const caccel = h("select.text", (state.colabAccelerators.length ? state.colabAccelerators : Object.keys(COLAB_ACCS)).map((a) => h("option", { value: a }, COLAB_ACCS[a] || a)));
+    const col = h("div", h("label.field", h("span", "Colab accelerator"), caccel),
+      h("div.hint", { style: { margin: "-6px 0 10px" } }, "A fresh Colab machine starts for this job and is released when it ends. Free accounts get CPU and T4."));
+    const showKag = () => {
+      kag.classList.toggle("hidden", rt(+sel.value)?.kind !== "kaggle");
+      col.classList.toggle("hidden", !isColabApi());
+      if (isColabApi()) caccel.value = rt(+sel.value)?.config?.accelerator || "gpu-t4";
+    };
     sel.onchange = showKag; showKag();
     modal({ title: "Run the notebook as a job", wide: true, body: [
       h("p.muted", { style: { marginTop: 0 } }, "Runs every cell top to bottom in a fresh kernel. Outputs, metrics, files and models are saved as a numbered run on the server."),
-      h("label.field", h("span", "Runtime"), sel), kag,
+      h("label.field", h("span", "Runtime"), sel), kag, col,
       inputs.length ? h("div", h("div.hint", { style: { marginBottom: "6px" } }, "Parameters (from the parameters cell; Python values)"),
         h("div", { style: { display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 12px", alignItems: "center", marginBottom: "12px" } },
           inputs.map((x) => [h("span.mono", x.p.name), x.el]))) : h("div.hint", { style: { marginBottom: "12px" } }, "Tip: tag a cell as the parameters cell (cell menu) to change its values per job."),
@@ -582,6 +591,7 @@ export async function notebook(main, ref) {
       for (const x of inputs) if (x.el.value.trim() !== x.p.raw) p[x.p.name] = pyValue(x.el.value.trim());
       const options = { continue_on_error: cont.checked };
       if (rt(+sel.value)?.kind === "kaggle") Object.assign(options, { accelerator: accel.value, internet: internet.checked });
+      if (isColabApi()) options.accelerator = caccel.value;
       const r = await post(`/notebooks/${nb.id}/runs`, { runtime: +sel.value, params: p, options, title: title.value.trim() });
       location.hash = "#/run/" + r.run.id;
     } }] });

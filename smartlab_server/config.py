@@ -25,6 +25,8 @@ class Settings:
     model: str = "qwen2.5:7b"
     kaggle_cmd: list[str] = field(default_factory=list)   # override for tests: a fake bridge command
     kaggle_poll: float = 30.0
+    colab_cmd: list[str] = field(default_factory=list)    # override for tests: a fake Colab CLI
+    colab_poll: float = 60.0
     max_upload_gb: float = 50.0
     demo: bool = False
     run_background: bool = True
@@ -45,6 +47,8 @@ class Settings:
             model=os.environ.get("SMARTLAB_MODEL", "qwen2.5:7b"),
             kaggle_cmd=os.environ.get("SMARTLAB_KAGGLE_CMD", "").split() or [],
             kaggle_poll=float(os.environ.get("SMARTLAB_KAGGLE_POLL", "30")),
+            colab_cmd=os.environ.get("SMARTLAB_COLAB_CMD", "").split() or [],
+            colab_poll=float(os.environ.get("SMARTLAB_COLAB_POLL", "60")),
             max_upload_gb=float(os.environ.get("SMARTLAB_MAX_UPLOAD_GB", "50")),
             demo=_on("SMARTLAB_DEMO", "off"),
         )

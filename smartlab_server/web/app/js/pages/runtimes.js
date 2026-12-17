@@ -8,9 +8,12 @@ const PKGS = ["torch", "tensorflow", "jax", "transformers", "numpy", "pandas", "
 const KINDS = [
   ["machine", "This machine or any computer", "Run the small Smart Lab worker on a laptop, desktop or the server itself. Interactive cells and jobs."],
   ["ssh", "A rented GPU box over SSH", "Smart Lab logs in with its own key and starts the worker for you. Vast, RunPod, Lambda, any Linux box."],
-  ["colab", "Google Colab", "Paste one cell into Colab: it joins your tailnet and connects. Interactive cells and jobs on Colab's GPU."],
+  ["colab", "Google Colab", "Sign in with Google once: every job gets a fresh Colab GPU, and its results come home. (Or paste a cell into Colab for interactive cells.)"],
   ["kaggle", "Kaggle", "Jobs only: the notebook runs as a private Kaggle kernel on CPU, T4 GPUs or TPU, and the results come home."],
 ];
+export const COLAB_ACCS = { cpu: "CPU only", "gpu-t4": "T4 GPU (free)", "gpu-l4": "L4 GPU", "gpu-g4": "G4 GPU", "gpu-a100": "A100 GPU",
+  "gpu-h100": "H100 GPU", "tpu-v5e1": "TPU v5e-1", "tpu-v6e1": "TPU v6e-1" };
+const colabApi = (r) => r.kind === "colab" && (r.config || {}).mode === "api";
 const workerCmd = (server, token) => `curl -fsSL ${server}/worker.py -o smartlab-worker.py\npython3 smartlab-worker.py --server ${server} --token ${token} --save`;
 
 export async function page(main) {
@@ -36,7 +39,7 @@ export async function page(main) {
 function meters(r) {
   const s = r.stats || {};
   const el = h("div", { "data-rt": r.id });
-  if (!r.online || r.kind === "kaggle") return el;
+  if (!r.online || !r.interactive) return el;
   if (s.gpu_util != null) el.append(meter("GPU", `${Math.round(s.gpu_util)}%${s.gpu_temp != null ? " · " + s.gpu_temp + "°C" : ""}`, s.gpu_util, true));
   if (s.gpu_mem_total) el.append(meter("GPU memory", `${(s.gpu_mem_used / 1024).toFixed(1)} / ${Math.round(s.gpu_mem_total / 1024)} GB`, 100 * s.gpu_mem_used / s.gpu_mem_total));
   if (s.cpu != null) el.append(meter("CPU", `${Math.round(s.cpu)}%`, s.cpu));
@@ -49,6 +52,7 @@ function card(r) {
   const gpus = (i.gpus || []).map((g) => g.name + (g.mem_mb ? ` · ${Math.round(g.mem_mb / 1024)} GB` : "")).join(", ");
   const pk = Object.entries(i.packages || {}).filter(([k]) => PKGS.includes(k));
   const sub = r.kind === "kaggle" ? (c.username ? `@${c.username} · default ${c.accelerator || "cpu"}` : "needs an API token")
+    : colabApi(r) ? (c.google_hint ? `${c.account || "signed in"} · default ${COLAB_ACCS[c.accelerator] || c.accelerator}` : "needs Google sign-in")
     : [i.hostname, i.platform, i.python && "Python " + i.python].filter(Boolean).join(" · ") || (r.state === "waiting" ? "never connected" : "");
   const acts = [];
   if (isOwner()) {
@@ -56,7 +60,8 @@ function card(r) {
     if (r.kind === "ssh") acts.push(r.state === "ready" || r.state === "busy" || r.state === "connecting" || r.state === "reconnecting"
       ? btn("Disconnect", () => act(r, "disconnect"), "sm", "x") : btn("Connect", () => act(r, "connect"), "sm primary", "link"),
       btn("Test", () => testRt(r), "sm ghost"));
-    if (r.kind === "colab") acts.push(btn("Get the Colab cell", () => colabCell(r), r.online ? "sm ghost" : "sm primary", "copy"));
+    if (colabApi(r)) acts.push(r.online ? btn("Test", () => testRt(r), "sm ghost", "check") : btn("Sign in with Google", () => googleSignIn(r), "sm primary", "link"));
+    else if (r.kind === "colab") acts.push(btn("Get the Colab cell", () => colabCell(r), r.online ? "sm ghost" : "sm primary", "copy"));
     if (r.kind === "kaggle") acts.push(btn("Test the token", () => testRt(r), "sm ghost", "check"));
     acts.push(btn("Settings", () => editRuntime(r), "sm ghost", "gear"));
   }
@@ -68,11 +73,16 @@ function card(r) {
     meters(r),
     r.error ? h("div.errbox", { style: { margin: 0, padding: "6px 10px" } }, r.error) : null,
     pk.length ? h("div.pkgs", pk.map(([k, v]) => h("span.chip", `${k} ${v}`))) : null,
-    h("div.row.faint", { style: { fontSize: "12px" } }, r.kind === "kaggle" ? "Jobs only" : `${r.sessions} kernel${r.sessions === 1 ? "" : "s"}`, " · ", `${r.active_runs} running`, r.kind !== "kaggle" ? ` · seen ${ago(r.last_seen)}` : ""),
+    h("div.row.faint", { style: { fontSize: "12px" } }, !r.interactive ? "Jobs only" : `${r.sessions} kernel${r.sessions === 1 ? "" : "s"}`, " · ", `${r.active_runs} running`, r.interactive ? ` · seen ${ago(r.last_seen)}` : ""),
     acts.length ? h("div.acts", acts, h("span.grow"), ibtn("more", "More", (e) => menu(e.currentTarget, [
       { label: "Rename", icon: "text", fn: async () => { const v = await promptBox("Rename runtime", "Name", r.name); if (v) { await patch(`/runtimes/${r.id}`, { name: v }); loadRuntimes(); } } },
       { label: "Recent log", icon: "terminal", fn: () => showLog(r) },
-      r.kind !== "kaggle" ? { label: "New worker token", sub: "The old one stops working", icon: "key", fn: () => newToken(r) } : null,
+      r.interactive ? { label: "New worker token", sub: "The old one stops working", icon: "key", fn: () => newToken(r) } : null,
+      colabApi(r) && r.online ? { label: "Sign in with another Google account", icon: "link", fn: () => googleSignIn(r) } : null,
+      colabApi(r) && r.online ? { label: "Sign out of Google", sub: "Jobs stop until you sign in again", icon: "x", fn: async () => {
+        if (!(await confirmBox("Sign out of Google?", "Smart Lab forgets its Google token for this runtime. To cut it off at Google too, remove its access at myaccount.google.com/permissions.", "Sign out"))) return;
+        try { await post(`/runtimes/${r.id}/google/forget`); loadRuntimes(); toast("Signed out"); } catch (e) { fail(e); }
+      } } : null,
       r.kind !== "kaggle" ? { label: "Runs here", icon: "runs", fn: () => { location.hash = "#/runs?runtime=" + r.id; } } : null,
       "-",
       { label: "Remove", icon: "trash", fn: async () => {
@@ -89,7 +99,7 @@ async function testRt(r) {
   toast("Testing…", { ms: 1500 });
   try {
     const x = await post(`/runtimes/${r.id}/test`);
-    toast(r.kind === "kaggle" ? `Kaggle says hello, @${x.username}` : r.kind === "ssh" ? `SSH works: Python ${x.python}${x.gpus?.length ? " · " + x.gpus.join(", ") : ""}` : x.online ? "Online" : "Not connected", { ms: 6000 });
+    toast(r.kind === "kaggle" ? `Kaggle says hello, @${x.username}` : colabApi(r) ? `Colab answers for ${x.account || "your account"}${x.sessions ? ` · ${x.sessions} Colab machine${x.sessions === 1 ? "" : "s"} running` : ""}` : r.kind === "ssh" ? `SSH works: Python ${x.python}${x.gpus?.length ? " · " + x.gpus.join(", ") : ""}` : x.online ? "Online" : "Not connected", { ms: 6000 });
     loadRuntimes();
   } catch (e) { fail(e); }
 }
@@ -128,6 +138,22 @@ async function colabCell(r) {
   } catch (e) { fail(e); }
 }
 
+async function googleSignIn(r) {
+  let url;
+  try { url = (await post(`/runtimes/${r.id}/google/start`)).url; } catch (e) { return fail(e); }
+  const code = h("input.text.mono", { placeholder: "4/0A…", autocomplete: "off", spellcheck: "false" });
+  modal({ title: `Sign ${r.name} in to Google`, wide: true, body: [
+    h("p.muted", { style: { marginTop: 0 } }, "1. Open Google's sign-in page and choose the Google account you use for Colab. 2. Allow access: Google then shows a code. 3. Paste the code here."),
+    h("div", { style: { marginBottom: "12px" } }, btn("Open Google sign-in", () => window.open(url, "_blank", "noopener"), "primary", "link")),
+    h("label.field", h("span", "Code from Google"), code),
+    h("p.hint", "Google may call the app \"Google Cloud SDK\": Smart Lab signs in the same way Google's own Colab CLI does. Smart Lab asks only for your email and Colab access, and keeps the token encrypted on this server. Each job starts a Colab machine on that account and releases it when the job ends."),
+  ], actions: [{ label: "Cancel" }, { label: "Finish", cls: "primary", fn: async () => {
+    const x = await post(`/runtimes/${r.id}/google/finish`, { code: code.value.trim() });
+    await loadRuntimes();
+    toast(`Signed in as ${x.runtime.config.account || "your Google account"}`, { ms: 5000 });
+  } }] });
+}
+
 // ------------------------------------------------------------------ add / edit
 const field = (label, el, hint) => h("label.field", h("span", label), el, hint ? h("div.hint", { style: { marginTop: "4px" } }, hint) : null);
 function kindForm(kind, c = {}) {
@@ -140,8 +166,18 @@ function kindForm(kind, c = {}) {
     field("Python on the box", inp("python", "python3"), "A venv with your libraries works, e.g. /root/venv/bin/python"),
     field("Work folder", inp("workdir", "~/smartlab")),
     field("Setup command (optional)", inp("setup", "pip install -q torch torchvision"), "Runs once before the worker starts on each connection."));
-  if (kind === "colab") body.push(field("Tailscale auth key", inp("authkey", c.authkey_hint ? `saved (${c.authkey_hint}); paste to replace` : "tskey-auth-…", "password", ""),
-    "Make one in the Tailscale admin console: ephemeral, reusable, pre-approved. Sign it if Tailnet Lock is on."));
+  if (kind === "colab") {
+    const mode = c.mode || (c.authkey_hint ? "cell" : "api");
+    els.mode = h("select.text", [["api", "Through Google's API: sign in once, jobs only (recommended)"], ["cell", "Paste a cell into Colab: interactive, needs a Tailscale key"]].map(([v, t]) => h("option", { value: v, selected: mode === v }, t)));
+    const accs = state.colabAccelerators.length ? state.colabAccelerators : Object.keys(COLAB_ACCS);
+    els.accelerator = h("select.text", accs.map((a) => h("option", { value: a, selected: (c.accelerator || "gpu-t4") === a }, COLAB_ACCS[a] || a)));
+    const api = h("div", field("Default accelerator", els.accelerator, "Free Colab accounts get CPU and T4; L4, A100, H100 and TPUs need Colab Pro or compute units."));
+    const cell = h("div", field("Tailscale auth key", inp("authkey", c.authkey_hint ? `saved (${c.authkey_hint}); paste to replace` : "tskey-auth-…", "password", ""),
+      "Make one in the Tailscale admin console: ephemeral, reusable, pre-approved. Sign it if Tailnet Lock is on."));
+    const show = () => { api.classList.toggle("hidden", els.mode.value !== "api"); cell.classList.toggle("hidden", els.mode.value !== "cell"); };
+    els.mode.onchange = show; show();
+    body.push(field("How it connects", els.mode), api, cell);
+  }
   if (kind === "kaggle") body.push(
     field("Kaggle API token", inp("token", c.token_hint ? `saved (${c.token_hint}); paste to replace` : "KGAT_… from kaggle.com/settings → API", "password", ""),
       "Or use the legacy username + key below."),
@@ -184,6 +220,7 @@ export function addRuntime() {
         h("p.muted", { style: { marginTop: 0 } }, "Add Smart Lab's public key to ~/.ssh/authorized_keys on the box, then press Connect on its card:"),
         h("pre.cmd", r.public_key || ""), btn("Copy key", () => copy(r.public_key || ""), "sm", "copy"),
         h("p.hint", "Smart Lab opens the connection itself and tunnels back over SSH, so the box needs no route to your tailnet.")], actions: [{ label: "Test now", fn: () => testRt(r) }, { label: "Done", cls: "primary" }] });
+      else if (kind === "colab" && colabApi(r)) googleSignIn(r);
       else if (kind === "colab") colabCell(r);
       else if (kind === "kaggle") testRt(r);
     } }] });

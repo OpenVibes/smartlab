@@ -23,6 +23,7 @@ from .config import Settings
 from .db import DB, LabError
 from .guard import Guard
 from .hub import Hub
+from .colab_api import ColabRunner
 from .kaggle import KaggleRunner
 from .lab import Lab
 from .mcp_tools import create_mcp
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     lab = Lab(db, settings.store, bus)
     hub = Hub(lab, vault)
     hub.kaggle = KaggleRunner(lab, hub, settings.data, settings.kaggle_cmd or None, settings.kaggle_poll)
+    hub.colab = ColabRunner(lab, hub, settings.data, settings.colab_cmd or None, settings.colab_poll)
     hub.ssh = SSHManager(hub, settings.data, settings.port, worker_source)
     ai = AI(settings.ai, settings.ollama, settings.model)
 

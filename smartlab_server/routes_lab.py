@@ -17,7 +17,7 @@ from . import colab
 from . import nb as nbf
 from .db import Invalid, NotFound
 from .deps import current, need_full, need_owner
-from .hub import ACCELERATORS, Hub
+from .hub import ACCELERATORS, COLAB_ACCELERATORS, Hub
 from .lab import Lab
 
 router = APIRouter(prefix="/api/v1")
@@ -482,7 +482,8 @@ async def runtimes(request: Request) -> dict[str, Any]:
         for r in out:
             if r["kind"] == "ssh":
                 r["error"] = hub.ssh.error(r["id"])
-    return {"runtimes": out, "accelerators": list(ACCELERATORS), "server": server_url(request)}
+    return {"runtimes": out, "accelerators": list(ACCELERATORS), "colab_accelerators": list(COLAB_ACCELERATORS),
+            "server": server_url(request)}
 
 
 @router.post("/runtimes")
@@ -523,6 +524,41 @@ async def colab_cell(ref: str, request: Request) -> dict[str, Any]:
             "has_authkey": bool(cfg.get("authkey"))}
 
 
+class GoogleCode(BaseModel):
+    code: str
+
+
+def _colab_api_runtime(request: Request, ref: str) -> dict[str, Any]:
+    hub = H(request)
+    r = hub.row(ref)
+    if not hub.colab_api(r):
+        raise Invalid("That isn't a Colab runtime that goes through Google's API (Settings → How it connects).")
+    return r
+
+
+@router.post("/runtimes/{ref}/google/start")
+async def google_start(ref: str, request: Request) -> dict[str, Any]:
+    need_owner(request)
+    r = _colab_api_runtime(request, ref)
+    return {"url": H(request).colab.signin.start(r["id"])}
+
+
+@router.post("/runtimes/{ref}/google/finish")
+async def google_finish(ref: str, body: GoogleCode, request: Request) -> dict[str, Any]:
+    c = need_owner(request)
+    r = _colab_api_runtime(request, ref)
+    hub = H(request)
+    rt = await asyncio.to_thread(hub.colab.finish_signin, r["id"], body.code, c.actor)
+    return {"runtime": rt}
+
+
+@router.post("/runtimes/{ref}/google/forget")
+async def google_forget(ref: str, request: Request) -> dict[str, Any]:
+    c = need_owner(request)
+    r = _colab_api_runtime(request, ref)
+    return {"runtime": H(request).colab.forget(r["id"], c.actor)}
+
+
 @router.post("/runtimes/{ref}/connect")
 async def connect_runtime(ref: str, request: Request) -> dict[str, Any]:
     need_owner(request)
@@ -555,6 +591,8 @@ async def test_runtime(ref: str, request: Request) -> dict[str, Any]:
     r = hub.row(ref)
     if r["kind"] == "kaggle":
         return await asyncio.to_thread(hub.kaggle.check, r["id"])
+    if hub.colab_api(r):
+        return await asyncio.to_thread(hub.colab.check, r["id"])
     if r["kind"] == "ssh":
         return await asyncio.to_thread(hub.ssh.test, r)
     return {"ok": hub.online(r), "online": hub.online(r)}

@@ -72,9 +72,11 @@ stage: ""|candidate|best|archived, created_at, folder}`
 | `GET /compare?runs=1,2,3` | `{runs, metric_keys, best: {metric: run_id}, param_keys, series: {run_id: metrics}}` |
 | `GET /models?project=`, `GET /models/{ref}`, `PATCH /models/versions/{id} {stage?, note?}` | `{models}` / `{model}` / `{version}` |
 | `GET /models/versions/{id}/download` (zip), `…/files/{path}` | |
-| `GET /runtimes` | `{runtimes, accelerators, server}` |
+| `GET /runtimes` | `{runtimes, accelerators, colab_accelerators, server}` |
 | `POST /runtimes {name, kind, config}` (owner) | `{runtime}` (+ `worker_token` once, `public_key` for ssh) |
 | `PATCH/DELETE /runtimes/{ref}`, `POST …/token`, `…/connect`, `…/disconnect`, `…/test`, `…/colab-cell`, `GET …/log`, `GET /ssh-key` | |
+| `POST /runtimes/{ref}/google/start` (owner, Colab in mode `api`) | `{url}`: Google's consent page; it shows a code |
+| `POST /runtimes/{ref}/google/finish {code}`, `POST …/google/forget` (owner) | `{runtime}` |
 | `GET /ai`, `POST /ai/explain {code, error, context[]}` → `{explanation, fix}`, `POST /ai/write {ask, context[]}` → `{code}` | |
 | `GET /activity?limit=&before=`, `POST /activity/{id}/undo` | |
 | `GET /stream` | Server-Sent Events, below |
@@ -88,6 +90,14 @@ stage: ""|candidate|best|archived, created_at, folder}`
 · `{type: "stats", runtime, stats}` · `{type: "notebook", id, rev, by, via}` (sources changed elsewhere) · `{type: "runtimes"}` ·
 `{type: "notebooks", project}` · `{type: "projects"}` · `{type: "models"}` · `{type: "artifact", run, path}` · `{type: "activity", …}` ·
 `{type: "run_deleted", id}` · `{type: "execs", run}`.
+
+## Colab through Google's API
+
+A `colab` runtime has `config.mode`: `cell` (the bootstrap cell, interactive, the default for older runtimes) or `api`
+(jobs only, `interactive: false`). In mode `api`, `config` adds `accelerator` (default for jobs), `account` (the Google
+email) and `google: null` + `google_hint: "signed in"` once signed in; `state` is `needs key` until then. A run's
+`options.accelerator` is one of `cpu`, `gpu-t4`, `gpu-l4`, `gpu-g4`, `gpu-a100`, `gpu-h100`, `tpu-v5e1`, `tpu-v6e1`, and
+its `external` is `{session, accelerator, started}`. `GET /runs/{id}/log` gives the runner's log.
 
 ## Kaggle accelerators
 
