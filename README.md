@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://openvibes.github.io/smartlab/"><strong>Website</strong></a> ·
+  <a href="https://smartlab.servewell.site/"><strong>Website</strong></a> ·
   <a href="https://github.com/OpenVibes/smartlab/releases/latest/download/SmartLab-android.apk">Download Android APK</a> ·
   <a href="https://github.com/OpenVibes/smartlab/releases/latest/download/SmartLab_demo.mp4">Watch the film</a> ·
   <a href="#quick-start">Quick start</a> ·
